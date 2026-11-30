@@ -3,6 +3,8 @@ package cmd
 import (
 	"errors"
 	"fmt"
+	"math"
+	"math/bits"
 	"strconv"
 
 	"github.com/codecrafters-io/redis-starter-go/app/db"
@@ -97,45 +99,49 @@ func GetBit(command Command, database *db.Database) (int, error) {
 	return int(b >> byte(bitIndex)), nil
 }
 
-// func BitCount(command Command, database *db.Database) (int, error) {
-// 	args := command.Args
+func BitCount(command Command, database *db.Database) (int, error) {
+	args := command.Args
 
-// 	if len(args) < 1 {
-// 		return 0, errors.New("failed to setbit, not enough args")
-// 	}
-// 	key := args[0]
-// 	fromByte := 0
-// 	toBye := math.MaxInt
-// 	if len(args) == 3 {
-// 		fromByte, err = strconv.Atoi(args[1])
-// 		if err != nil {
-// 			return 0, err
-// 		}
-// 		toByte, err := strconv.Atoi(args[1])
-// 		if err != nil {
-// 			return 0, err
-// 		}
-// 		if toByte > fromByte {
-// 			return 0, nil
-// 		}
-// 	}
+	if len(args) < 1 {
+		return 0, errors.New("failed to setbit, not enough args")
+	}
+	key := args[0]
+	fromByte := 0
+	toByte := math.MaxInt
+	if len(args) == 3 {
+		fromByte, err := strconv.Atoi(args[1])
+		if err != nil {
+			return 0, err
+		}
+		toByte, err := strconv.Atoi(args[1])
+		if err != nil {
+			return 0, err
+		}
+		if toByte > fromByte {
+			return 0, nil
+		}
+	}
 
-// 	data, ok := database.Get(key)
-// 	if !ok { // no key, return 0
-// 		return 0, nil
-// 	}
-// 	stringValue, ok := data.Value.(db.StringType)
-// 	if !ok {
-// 		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
-// 	}
-// 	bytemap := []byte(stringValue)
-// 	if fromByte > len(bytemap)/8 {
-// 		return 0, nil
-// 	}
+	data, ok := database.Get(key)
+	if !ok { // no key, return 0
+		return 0, nil
+	}
+	stringValue, ok := data.Value.(db.StringType)
+	if !ok {
+		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
+	}
+	bytemap := []byte(stringValue)
+	if fromByte > len(bytemap)/8 {
+		return 0, nil
+	}
 
-// 	fromBit := toByte * 8
-// 	toBit := min(len(bytemap), toByte*8+8)
+	toByte = min(len(bytemap)-1, toByte)
 
-// 	return bits.OnesCount()
+	cnt := 0
 
-// }
+	for _, b := range bytemap[fromByte:toByte] {
+		cnt += bits.OnesCount(uint(b))
+	}
+
+	return cnt, nil
+}

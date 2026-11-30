@@ -383,7 +383,12 @@ func GenerateResponse(
 		} else {
 			response = resp.Integer{Data: data}
 		}
-
+	case "BITCOUNT":
+		if data, err := BitCount(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.Integer{Data: data}
+		}
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {
