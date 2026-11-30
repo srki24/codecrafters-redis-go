@@ -103,7 +103,7 @@ func BitCount(command Command, database *db.Database) (int, error) {
 	args := command.Args
 
 	if len(args) < 1 {
-		return 0, errors.New("failed to setbit, not enough args")
+		return 0, errors.New("failed to bitcount, not enough args")
 	}
 	key := args[0]
 	fromByte := 0
@@ -144,4 +144,23 @@ func BitCount(command Command, database *db.Database) (int, error) {
 	}
 
 	return cnt, nil
+}
+
+func Strlen(command Command, database *db.Database) (int, error) {
+	args := command.Args
+
+	if len(args) < 1 {
+		return 0, errors.New("failed to strlen, not enough args")
+	}
+	key := args[0]
+	data, ok := database.Get(key)
+	if !ok { // no key, return 0
+		return 0, nil
+	}
+	stringValue, ok := data.Value.(db.StringType)
+	if !ok {
+		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
+	}
+	return len(stringValue), nil
+
 }
