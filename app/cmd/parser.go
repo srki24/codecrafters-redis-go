@@ -377,6 +377,12 @@ func GenerateResponse(
 		} else {
 			response = resp.Integer{Data: data}
 		}
+	case "GETBIT":
+		if data, err := GetBit(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.Integer{Data: data}
+		}
 
 	}
 

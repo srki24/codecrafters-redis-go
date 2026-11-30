@@ -50,3 +50,37 @@ func SetBit(command Command, database *db.Database) (int, error) {
 
 	return db.Update(database, key, fn)
 }
+
+func GetBit(command Command, database *db.Database) (int, error) {
+	args := command.Args
+
+	if len(args) < 2 {
+		return 0, errors.New("failed to setbit, not enough args")
+	}
+
+	key := args[0]
+
+	offset, err := strconv.Atoi(args[1])
+	if err != nil {
+		return 0, err
+	}
+
+	data, ok := database.Get(key)
+
+	if !ok { // no key, return 0
+		return 0, nil
+	}
+
+	stringValue, ok := data.Value.(db.StringType)
+	if !ok {
+		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
+	}
+
+	bytemap := []byte(stringValue)
+
+	if offset > len(bytemap) {
+		return 0, nil
+	}
+
+	return int(bytemap[offset]), nil
+}
