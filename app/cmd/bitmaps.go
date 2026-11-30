@@ -27,23 +27,35 @@ func SetBit(command Command, database *db.Database) (int, error) {
 
 	fn := func(curr db.Data, exists bool) (next db.Data, out int, err error) {
 		var bytemap = []byte{}
-		requiredLen := ((offset / 8) + 1) * 8
-		if !exists {
-			bytemap = make([]byte, requiredLen)
-		} else {
+		requiredLen := (offset / 8) + 1
+		if exists {
 			stringValue, ok := curr.Value.(db.StringType)
 			if !ok {
 				return next, 0, fmt.Errorf("expected db.Stringtype got %T", curr.Value)
 			}
 			bytemap = []byte(stringValue)
-			if requiredLen > len(bytemap) {
-				padding := make([]byte, requiredLen-len(bytemap))
-				bytemap = append(bytemap, padding...)
-			}
 		}
-		out = int(bytemap[offset])
-		bytemap[offset] = byte(value)
+		if requiredLen > len(bytemap) {
+			padding := make([]byte, requiredLen-len(bytemap))
+			bytemap = append(bytemap, padding...)
+		}
 
+		byteIndex := offset / 8
+		bitIndex := uint(7 - offset%8)
+
+		mask := byte(1 << bitIndex)
+
+		b := bytemap[byteIndex] & mask
+		out = int(b >> byte(bitIndex))
+
+		switch value {
+		case 1:
+			bytemap[byteIndex] |= mask
+		case 0:
+			bytemap[byteIndex] &^= mask
+		default:
+			return next, out, fmt.Errorf("value can be either 0 or 1, got %d", value)
+		}
 		next.Value = db.StringType(bytemap)
 		return next, out, nil
 	}
@@ -57,30 +69,73 @@ func GetBit(command Command, database *db.Database) (int, error) {
 	if len(args) < 2 {
 		return 0, errors.New("failed to setbit, not enough args")
 	}
-
 	key := args[0]
-
 	offset, err := strconv.Atoi(args[1])
+
+	byteIndex := offset / 8
+	bitIndex := uint(7 - offset%8)
 	if err != nil {
 		return 0, err
 	}
 
 	data, ok := database.Get(key)
-
 	if !ok { // no key, return 0
+		fmt.Println("NO KEY")
 		return 0, nil
 	}
-
 	stringValue, ok := data.Value.(db.StringType)
 	if !ok {
 		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
 	}
-
 	bytemap := []byte(stringValue)
-
-	if offset > len(bytemap) {
+	if byteIndex >= len(bytemap) {
 		return 0, nil
 	}
+	mask := byte(1 << bitIndex)
 
-	return int(bytemap[offset]), nil
+	b := bytemap[byteIndex] & mask
+	return int(b >> byte(bitIndex)), nil
 }
+
+// func BitCount(command Command, database *db.Database) (int, error) {
+// 	args := command.Args
+
+// 	if len(args) < 1 {
+// 		return 0, errors.New("failed to setbit, not enough args")
+// 	}
+// 	key := args[0]
+// 	fromByte := 0
+// 	toBye := math.MaxInt
+// 	if len(args) == 3 {
+// 		fromByte, err = strconv.Atoi(args[1])
+// 		if err != nil {
+// 			return 0, err
+// 		}
+// 		toByte, err := strconv.Atoi(args[1])
+// 		if err != nil {
+// 			return 0, err
+// 		}
+// 		if toByte > fromByte {
+// 			return 0, nil
+// 		}
+// 	}
+
+// 	data, ok := database.Get(key)
+// 	if !ok { // no key, return 0
+// 		return 0, nil
+// 	}
+// 	stringValue, ok := data.Value.(db.StringType)
+// 	if !ok {
+// 		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
+// 	}
+// 	bytemap := []byte(stringValue)
+// 	if fromByte > len(bytemap)/8 {
+// 		return 0, nil
+// 	}
+
+// 	fromBit := toByte * 8
+// 	toBit := min(len(bytemap), toByte*8+8)
+
+// 	return bits.OnesCount()
+
+// }
