@@ -99,7 +99,7 @@ func GetBit(command Command, database *db.Database) (int, error) {
 	return int(b >> byte(bitIndex)), nil
 }
 
-func BitCount(command Command, database *db.Database) (int, error) {
+func BitCount(command Command, database *db.Database) (out int, err error) {
 	args := command.Args
 
 	if len(args) < 1 {
@@ -109,41 +109,38 @@ func BitCount(command Command, database *db.Database) (int, error) {
 	fromByte := 0
 	toByte := math.MaxInt
 	if len(args) == 3 {
-		fromByte, err := strconv.Atoi(args[1])
+		fromByte, err = strconv.Atoi(args[1])
 		if err != nil {
 			return 0, err
 		}
-		toByte, err := strconv.Atoi(args[1])
+		toByte, err = strconv.Atoi(args[2])
 		if err != nil {
 			return 0, err
-		}
-		if toByte > fromByte {
-			return 0, nil
 		}
 	}
 
 	data, ok := database.Get(key)
 	if !ok { // no key, return 0
-		return 0, nil
+		return out, nil
 	}
 	stringValue, ok := data.Value.(db.StringType)
 	if !ok {
-		return 0, fmt.Errorf("expected db.Stringtype got %T", data.Value)
+		return out, fmt.Errorf("expected db.Stringtype got %T", data.Value)
 	}
 	bytemap := []byte(stringValue)
-	if fromByte > len(bytemap)/8 {
+	if fromByte >= len(bytemap) {
+		return out, nil
+	}
+
+	toByte = min(len(bytemap)-1, toByte) // toByte in bitcount is inclusive
+	if fromByte > toByte {
 		return 0, nil
 	}
 
-	toByte = min(len(bytemap)-1, toByte)
-
-	cnt := 0
-
-	for _, b := range bytemap[fromByte:toByte] {
-		cnt += bits.OnesCount(uint(b))
+	for _, b := range bytemap[fromByte : toByte+1] {
+		out += bits.OnesCount(uint(b))
 	}
-
-	return cnt, nil
+	return out, nil
 }
 
 func Strlen(command Command, database *db.Database) (int, error) {
