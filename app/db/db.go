@@ -50,7 +50,7 @@ type Database struct {
 	cfg     *config.Config
 }
 
-func (db *Database) get(key string) (Data, bool) {
+func (db *Database) GetNoLock(key string) (Data, bool) {
 	data, ok := db.data[key]
 
 	expired := data.Expired()
@@ -64,7 +64,7 @@ func (db *Database) get(key string) (Data, bool) {
 func (db *Database) Get(key string) (Data, bool) {
 	db.mu.Lock() //rw lock, get deletes expired key
 	defer db.mu.Unlock()
-	return db.get(key)
+	return db.GetNoLock(key)
 }
 
 func (db *Database) GetKeys(pattern string) ([]string, error) {
@@ -125,7 +125,7 @@ func Update[T any](
 	database.mu.Lock()
 	defer database.mu.Unlock()
 
-	data, exists := database.get(key)
+	data, exists := database.GetNoLock(key)
 	next, out, err := fn(data, exists)
 	if err != nil {
 		return out, err

@@ -161,3 +161,70 @@ func Strlen(command Command, database *db.Database) (int, error) {
 	return len(stringValue), nil
 
 }
+
+func BitOp(command Command, database *db.Database) (int, error) {
+	args := command.Args
+
+	if len(args) < 4 {
+		return 0, errors.New("failed to bitop, not enough args")
+	}
+	op := args[0]
+	dest := args[1]
+	key1 := args[2]
+	key2 := args[03]
+
+	getkey := func(key string) (db.StringType, error) {
+		data, ok := database.GetNoLock(key)
+		if !ok {
+			return "", fmt.Errorf("key doesn't exist: %s", key1)
+		}
+		stringType, ok := data.Value.(db.StringType)
+		if !ok {
+			return "", fmt.Errorf("expected string type, got %T", data.Value)
+
+		}
+		return stringType, nil
+
+	}
+	fn := func(curr db.Data, _ bool) (next db.Data, out int, err error) {
+		s1, err := getkey(key1)
+		if err != nil {
+			return
+		}
+		s2, err := getkey((key2))
+		if err != nil {
+			return
+		}
+		bytes1 := []byte(s1)
+		bytes2 := []byte(s2)
+
+		var dstByte []byte = make([]byte, max(len(bytes1), len(bytes2)))
+
+		for i := range len(dstByte) {
+			b1 := byte(0)
+			b2 := byte(0)
+
+			if i < len(bytes1) {
+				b1 = bytes1[i]
+			}
+			if i < len(bytes2) {
+				b2 = bytes2[i]
+			}
+			switch op {
+			case "AND":
+				dstByte[i] = b1 & b2
+			case "OR":
+				dstByte[i] = b1 | b2
+			default:
+				err = fmt.Errorf("unknown op %s", op)
+				return
+			}
+		}
+
+		next.Value = db.StringType(dstByte)
+		out = len(dstByte)
+		return
+	}
+
+	return db.Update(database, dest, fn)
+}

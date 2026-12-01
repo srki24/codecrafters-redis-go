@@ -395,6 +395,13 @@ func GenerateResponse(
 		} else {
 			response = resp.Integer{Data: data}
 		}
+	case "BITOP":
+		if data, err := BitOp(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.Integer{Data: data}
+		}
+
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {
