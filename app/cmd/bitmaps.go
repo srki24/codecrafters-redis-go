@@ -176,7 +176,7 @@ func BitOp(command Command, database *db.Database) (int, error) {
 	getkey := func(key string) (db.StringType, error) {
 		data, ok := database.GetNoLock(key)
 		if !ok {
-			return "", fmt.Errorf("key doesn't exist: %s", key1)
+			return "", nil
 		}
 		stringType, ok := data.Value.(db.StringType)
 		if !ok {
