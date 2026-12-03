@@ -352,7 +352,7 @@ func GenerateResponse(
 			response = resp.Integer{Data: data}
 		}
 	case "ZSCORE":
-		if data, err := Zcore(command, database); err != nil {
+		if data, err := Zscore(command, database); err != nil {
 			if errors.Is(err, ErrNotFound) {
 				response = resp.Integer{Data: 0}
 			} else {
@@ -397,6 +397,12 @@ func GenerateResponse(
 		}
 	case "BITOP":
 		if data, err := BitOp(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.Integer{Data: data}
+		}
+	case "GEOADD":
+		if data, err := Zadd(command, database); err != nil {
 			response = resp.SimpleError{Data: err.Error()}
 		} else {
 			response = resp.Integer{Data: data}

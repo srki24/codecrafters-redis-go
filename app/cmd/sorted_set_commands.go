@@ -118,10 +118,10 @@ func Zcard(cmd Command, database *db.Database) (int, error) {
 	}
 }
 
-func Zcore(cmd Command, database *db.Database) (string, error) {
+func Zscore(cmd Command, database *db.Database) (string, error) {
 	args := cmd.Args
 	if len(args) < 2 {
-		return "", errors.New("Err Failed to get zcard of a sorted set sorted set, not enough args")
+		return "", errors.New("Err Failed to get zscore of a sorted set sorted set, not enough args")
 	}
 	dbKey := args[0]
 	ssKey := args[1]
