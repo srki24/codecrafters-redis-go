@@ -27,7 +27,6 @@ func GeoAdd(command Command, database *db.Database) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-
 	if math.Abs(lat) > VALUDLAT || math.Abs(lon) > VALIDLON {
 		return 0, fmt.Errorf("ERR invalid longitude,latitude pair %f:%f", lat, lon)
 	}

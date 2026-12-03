@@ -402,7 +402,7 @@ func GenerateResponse(
 			response = resp.Integer{Data: data}
 		}
 	case "GEOADD":
-		if data, err := Zadd(command, database); err != nil {
+		if data, err := GeoAdd(command, database); err != nil {
 			response = resp.SimpleError{Data: err.Error()}
 		} else {
 			response = resp.Integer{Data: data}
