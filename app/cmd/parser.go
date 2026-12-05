@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strconv"
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/app/db"
@@ -359,7 +360,9 @@ func GenerateResponse(
 				response = resp.SimpleError{Data: err.Error()}
 			}
 		} else {
-			response = resp.BulkString{Data: []byte(data)}
+			response = resp.BulkString{Data: []byte(
+				strconv.FormatFloat(data, 'f', 12, 64)),
+			}
 		}
 	case "ZREM":
 		if data, err := Zrem(command, database); err != nil {
@@ -406,6 +409,15 @@ func GenerateResponse(
 			response = resp.SimpleError{Data: err.Error()}
 		} else {
 			response = resp.Integer{Data: data}
+		}
+	case "GEOPOS":
+		if lat, lon, err := GeoPos(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.NewArray([]string{
+				strconv.FormatFloat(lat, 'f', 12, 64),
+				strconv.FormatFloat(lon, 'f', 12, 64),
+			})
 		}
 
 	}

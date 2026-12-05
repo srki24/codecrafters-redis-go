@@ -118,22 +118,22 @@ func Zcard(cmd Command, database *db.Database) (int, error) {
 	}
 }
 
-func Zscore(cmd Command, database *db.Database) (string, error) {
+func Zscore(cmd Command, database *db.Database) (float64, error) {
 	args := cmd.Args
 	if len(args) < 2 {
-		return "", errors.New("Err Failed to get zscore of a sorted set sorted set, not enough args")
+		return -1, errors.New("Err Failed to get zscore of a sorted set sorted set, not enough args")
 	}
 	dbKey := args[0]
 	ssKey := args[1]
 
 	if ss, err := confirmZset(database, dbKey); err != nil {
-		return "", nil
+		return 0, nil
 	} else {
 		f, ok := ss.Score(ssKey)
 		if !ok {
-			return "-1", nil
+			return -1, nil
 		}
-		return strconv.FormatFloat(f, 'f', '4', 64), nil
+		return f, nil
 	}
 }
 
