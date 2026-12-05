@@ -97,8 +97,8 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 		lonNumber := compactInt64ToInt32(geo_code >> 1)
 		latNumber := compactInt64ToInt32(geo_code)
 
-		latitude := MAX_LATITUDE + (float64(latNumber)+0.5)*(2*MAX_LATITUDE)/math.Pow(2, 26)
-		longitude := MAX_LONGITUDE + (float64(lonNumber)+0.5)*(2*MAX_LONGITUDE)/math.Pow(2, 26)
+		latitude := -MAX_LATITUDE + (float64(latNumber)+0.5)*(2*MAX_LATITUDE)/math.Pow(2, 26)
+		longitude := -MAX_LONGITUDE + (float64(lonNumber)+0.5)*(2*MAX_LONGITUDE)/math.Pow(2, 26)
 
 		out = append(out, []float64{longitude, latitude})
 	}
