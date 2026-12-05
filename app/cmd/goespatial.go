@@ -19,20 +19,20 @@ func GeoAdd(command Command, database *db.Database) (int, error) {
 		return 0, errors.New("failed to geoadd, not enough args")
 	}
 	dbKey := args[0]
-	lat, err := strconv.ParseFloat(args[1], 64)
+	longitude, err := strconv.ParseFloat(args[1], 64)
 	if err != nil {
 		return 0, err
 	}
-	lon, err := strconv.ParseFloat(args[2], 64)
+	latitude, err := strconv.ParseFloat(args[2], 64)
 	if err != nil {
 		return 0, err
 	}
-	if math.Abs(lat) > MAX_LATITUDE || math.Abs(lon) > MAX_LONGITUDE {
-		return 0, fmt.Errorf("ERR invalid longitude,latitude pair %f:%f", lat, lon)
+	if math.Abs(longitude) > MAX_LONGITUDE || math.Abs(latitude) > MAX_LATITUDE {
+		return 0, fmt.Errorf("ERR invalid longitude,latitude pair %f:%f", longitude, latitude)
 	}
 	setKey := args[3]
 
-	score := calculateZScore(lat, lon)
+	score := calculateZScore(longitude, latitude)
 
 	newCmd := Command{"ZADD", []string{
 		dbKey,
@@ -43,7 +43,7 @@ func GeoAdd(command Command, database *db.Database) (int, error) {
 
 }
 
-func calculateZScore(latitude, longitude float64) uint64 {
+func calculateZScore(longitude, latitude float64) uint64 {
 	normalizedLon := math.Pow(2, 26) * (longitude + MAX_LONGITUDE) / (2 * MAX_LONGITUDE)
 	normalizedLat := math.Pow(2, 26) * (latitude + MAX_LATITUDE) / (2 * MAX_LATITUDE)
 
