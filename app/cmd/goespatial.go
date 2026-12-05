@@ -9,8 +9,8 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/db"
 )
 
-const MAX_LATITUDE float64 = 180
-const MAX_LONGITUDE float64 = 85.05112878
+const MAX_LONGITUDE float64 = 180
+const MAX_LATITUDE float64 = 85.05112878
 
 func GeoAdd(command Command, database *db.Database) (int, error) {
 	args := command.Args
@@ -44,8 +44,8 @@ func GeoAdd(command Command, database *db.Database) (int, error) {
 }
 
 func calculateZScore(latitude, longitude float64) uint64 {
-	normalizedLat := math.Pow(2, 26) * (latitude + MAX_LATITUDE) / (2 * MAX_LATITUDE)
 	normalizedLon := math.Pow(2, 26) * (longitude + MAX_LONGITUDE) / (2 * MAX_LONGITUDE)
+	normalizedLat := math.Pow(2, 26) * (latitude + MAX_LATITUDE) / (2 * MAX_LATITUDE)
 
 	x := spreadInt32ToInt64(uint32(normalizedLon))
 	y := spreadInt32ToInt64(uint32(normalizedLat))
@@ -54,7 +54,6 @@ func calculateZScore(latitude, longitude float64) uint64 {
 
 func spreadInt32ToInt64(v uint32) uint64 {
 	var result uint64
-
 	for i := range 32 {
 		bit := (v >> i) & 1
 		result |= uint64(bit) << (2 * i)
@@ -64,9 +63,8 @@ func spreadInt32ToInt64(v uint32) uint64 {
 
 func compactInt64ToInt32(v uint64) uint32 {
 	var result uint32
-
 	for i := range 32 {
-		bit := (v >> (2*i + 1)) & 1
+		bit := (v >> (2 * i)) & 1
 		result |= uint32(bit) << i
 	}
 	return result
@@ -87,7 +85,6 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 			key,
 		}}
 		score, err := Zscore(newCmd, database)
-		fmt.Println(err)
 		if err != nil {
 			if errors.Is(err, ErrNotFound) {
 				out = append(out, nil)
@@ -97,11 +94,8 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 		}
 		geo_code := uint64(score)
 
-		y := geo_code >> 1
-		x := geo_code
-
-		latNumber := compactInt64ToInt32(y)
-		lonNumber := compactInt64ToInt32(x)
+		lonNumber := compactInt64ToInt32(geo_code)
+		latNumber := compactInt64ToInt32(geo_code >> 1)
 
 		gridLatitudeMin := MAX_LATITUDE * float64(latNumber) / math.Pow(2, 26)
 		gridLatitudeMax := MAX_LATITUDE * (float64(latNumber) + 1) / math.Pow(2, 26)
@@ -113,7 +107,7 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 
 		longitude := (gridLongitudeMax + gridLongitudeMin) / 2
 
-		out = append(out, []float64{latitue, longitude})
+		out = append(out, []float64{longitude, latitue})
 	}
 
 	return out, nil
