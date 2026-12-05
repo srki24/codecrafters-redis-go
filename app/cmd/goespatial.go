@@ -49,7 +49,7 @@ func calculateZScore(longitude, latitude float64) uint64 {
 
 	x := spreadInt32ToInt64(uint32(normalizedLon))
 	y := spreadInt32ToInt64(uint32(normalizedLat))
-	return x | (y << 1)
+	return y | (x << 1)
 }
 
 func spreadInt32ToInt64(v uint32) uint64 {
@@ -94,20 +94,13 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 		}
 		geo_code := uint64(score)
 
-		lonNumber := compactInt64ToInt32(geo_code)
-		latNumber := compactInt64ToInt32(geo_code >> 1)
+		lonNumber := compactInt64ToInt32(geo_code >> 1)
+		latNumber := compactInt64ToInt32(geo_code)
 
-		gridLatitudeMin := MAX_LATITUDE * float64(latNumber) / math.Pow(2, 26)
-		gridLatitudeMax := MAX_LATITUDE * (float64(latNumber) + 1) / math.Pow(2, 26)
+		latitude := MAX_LATITUDE + (float64(latNumber)+0.5)*(2*MAX_LATITUDE)/math.Pow(2, 26)
+		longitude := MAX_LONGITUDE + (float64(lonNumber)+0.5)*(2*MAX_LONGITUDE)/math.Pow(2, 26)
 
-		latitue := (gridLatitudeMax + gridLatitudeMin) / 2
-
-		gridLongitudeMin := MAX_LONGITUDE * float64(lonNumber) / math.Pow(2, 26)
-		gridLongitudeMax := MAX_LONGITUDE * (float64(lonNumber) + 1) / math.Pow(2, 26)
-
-		longitude := (gridLongitudeMax + gridLongitudeMin) / 2
-
-		out = append(out, []float64{longitude, latitue})
+		out = append(out, []float64{longitude, latitude})
 	}
 
 	return out, nil
