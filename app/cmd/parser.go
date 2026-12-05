@@ -411,15 +411,27 @@ func GenerateResponse(
 			response = resp.Integer{Data: data}
 		}
 	case "GEOPOS":
-		if lat, lon, err := GeoPos(command, database); err != nil {
+		if data, err := GeoPos(command, database); err != nil {
 			response = resp.SimpleError{Data: err.Error()}
-		} else {
-			response = resp.NewArray([]string{
-				strconv.FormatFloat(lat, 'f', 12, 64),
-				strconv.FormatFloat(lon, 'f', 12, 64),
-			})
-		}
 
+		} else {
+			var responses []resp.RESPValue
+			for _, pair := range data {
+				var r resp.RESPValue
+				if len(pair) < 2 {
+					r = resp.NewNullArray()
+				} else {
+					lat := pair[0]
+					lon := pair[1]
+					r = resp.NewArray([]string{
+						strconv.FormatFloat(lat, 'f', 12, 64),
+						strconv.FormatFloat(lon, 'f', 12, 64),
+					})
+				}
+				responses = append(responses, r)
+			}
+			response = resp.Array{Data: responses}
+		}
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {

@@ -65,43 +65,56 @@ func spreadInt32ToInt64(v uint32) uint64 {
 func compactInt64ToInt32(v uint64) uint32 {
 	var result uint32
 
-	for i := range 3 {
+	for i := range 32 {
 		bit := (v >> (2*i + 1)) & 1
 		result |= uint32(bit) << i
 	}
 	return result
 }
 
-func GeoPos(command Command, database *db.Database) (float64, float64, error) {
+func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 	args := command.Args
+	var out [][]float64
 
 	if len(args) < 2 {
-		return 0, 0, errors.New("failed to geopos, not enough args")
+		return nil, errors.New("failed to geopos, not enough args")
 	}
 
-	newCmd := Command{Name: "ZSCORE", Args: args}
+	dbKey := args[0]
+	for _, key := range args[1:] {
+		newCmd := Command{Name: "ZSCORE", Args: []string{
+			dbKey,
+			key,
+		}}
+		score, err := Zscore(newCmd, database)
+		fmt.Println(err)
+		if err != nil {
+			if errors.Is(err, ErrNotFound) {
+				out = append(out, nil)
+				continue
+			}
+			return nil, err
+		}
+		geo_code := uint64(score)
 
-	score, err := Zscore(newCmd, database)
-	if err != nil {
-		return 0, 0, err
+		y := geo_code >> 1
+		x := geo_code
+
+		latNumber := compactInt64ToInt32(y)
+		lonNumber := compactInt64ToInt32(x)
+
+		gridLatitudeMin := MAX_LATITUDE * float64(latNumber) / math.Pow(2, 26)
+		gridLatitudeMax := MAX_LATITUDE * (float64(latNumber) + 1) / math.Pow(2, 26)
+
+		latitue := (gridLatitudeMax + gridLatitudeMin) / 2
+
+		gridLongitudeMin := MAX_LONGITUDE * float64(lonNumber) / math.Pow(2, 26)
+		gridLongitudeMax := MAX_LONGITUDE * (float64(lonNumber) + 1) / math.Pow(2, 26)
+
+		longitude := (gridLongitudeMax + gridLongitudeMin) / 2
+
+		out = append(out, []float64{latitue, longitude})
 	}
-	geo_code := uint64(score)
 
-	y := geo_code >> 1
-	x := geo_code
-
-	lat := compactInt64ToInt32(y)
-	lon := compactInt64ToInt32(x)
-
-	gridLatitudeMin := MAX_LATITUDE * float64(lat) / math.Pow(2, 26)
-	gridLatitudeMax := MAX_LATITUDE * (float64(lat) + 1) / math.Pow(2, 26)
-
-	latitue := (gridLatitudeMax + gridLatitudeMin) / 2
-
-	gridLongitudeMin := MAX_LONGITUDE * float64(lon) / math.Pow(2, 26)
-	gridLongitudeMax := MAX_LONGITUDE * (float64(lon) + 1) / math.Pow(2, 26)
-
-	longitude := (gridLongitudeMax + gridLongitudeMin) / 2
-
-	return latitue, longitude, nil
+	return out, nil
 }

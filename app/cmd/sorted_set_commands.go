@@ -112,7 +112,6 @@ func Zcard(cmd Command, database *db.Database) (int, error) {
 
 	if ss, err := confirmZset(database, dbKey); err != nil {
 		return 0, err
-
 	} else {
 		return ss.NrElements(), nil
 	}
@@ -127,11 +126,11 @@ func Zscore(cmd Command, database *db.Database) (float64, error) {
 	ssKey := args[1]
 
 	if ss, err := confirmZset(database, dbKey); err != nil {
-		return 0, nil
+		return 0, err
 	} else {
 		f, ok := ss.Score(ssKey)
 		if !ok {
-			return -1, nil
+			return -1, ErrNotFound
 		}
 		return f, nil
 	}
