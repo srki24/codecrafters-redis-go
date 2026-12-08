@@ -139,7 +139,7 @@ func Zscore(cmd Command, database *db.Database) (float64, error) {
 func Zrem(cmd Command, database *db.Database) (int, error) {
 	args := cmd.Args
 	if len(args) < 2 {
-		return 0, errors.New("Err Failed to get zcard of a sorted set sorted set, not enough args")
+		return 0, errors.New("Err Failed to get zrem of a sorted set sorted set, not enough args")
 	}
 	dbKey := args[0]
 	ssKey := args[1]

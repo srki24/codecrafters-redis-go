@@ -432,6 +432,12 @@ func GenerateResponse(
 			}
 			response = resp.Array{Data: responses}
 		}
+	case "GEODIST":
+		if data, err := GeoDist(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.BulkString{Data: []byte(strconv.FormatFloat(data, 'f', 12, 64))}
+		}
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {

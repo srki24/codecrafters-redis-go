@@ -11,6 +11,8 @@ import (
 
 const MAX_LONGITUDE float64 = 180
 const MAX_LATITUDE float64 = 85.05112878
+const EARTH_RADIUS_IN_METERS float64 = 6372797.560856
+const dagRad = math.Pi / 180
 
 func GeoAdd(command Command, database *db.Database) (int, error) {
 	args := command.Args
@@ -104,4 +106,37 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 	}
 
 	return out, nil
+}
+
+func GeoDist(command Command, database *db.Database) (float64, error) {
+	args := command.Args
+
+	if len(args) < 3 {
+		return 0, errors.New("failed to geopos, not enough args")
+	}
+
+	pos, err := GeoPos(
+		Command{Name: "GEOPOS", Args: args},
+		database,
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	if len(pos) != 2 {
+		return 0, errors.New("invalid number of arguments received")
+	}
+	if pos[0] == nil || pos[1] == nil {
+		return 0, errors.New("data missing for on of the requeted place")
+	}
+
+	lat1r := pos[0][1] * dagRad
+	lat2r := pos[1][1] * dagRad
+	lon1r := pos[0][0] * dagRad
+	lon2r := pos[1][0] * dagRad
+
+	u := math.Sin((lat2r - lat1r) / 2)
+	v := math.Sin((lon2r - lon1r) / 2)
+	a := u*u + math.Cos(lat1r)*math.Cos(lat2r)*v*v
+	return 2 * EARTH_RADIUS_IN_METERS * math.Asin(math.Sqrt(a)), nil
 }
