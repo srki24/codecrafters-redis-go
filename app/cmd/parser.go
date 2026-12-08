@@ -438,6 +438,13 @@ func GenerateResponse(
 		} else {
 			response = resp.BulkString{Data: []byte(strconv.FormatFloat(data, 'f', 12, 64))}
 		}
+	case "GEOSEARCH":
+		if data, err := GeoSearch(command, database); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.NewArray(data)
+
+		}
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {

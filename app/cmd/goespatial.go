@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/app/db"
 )
@@ -72,6 +73,15 @@ func compactInt64ToInt32(v uint64) uint32 {
 	return result
 }
 
+func calculateLonLatFromZscore(score float64) (longitude, latitude float64) {
+	geo_code := uint64(score)
+	lonNumber := compactInt64ToInt32(geo_code >> 1)
+	latNumber := compactInt64ToInt32(geo_code)
+	latitude = -MAX_LATITUDE + (float64(latNumber)+0.5)*(2*MAX_LATITUDE)/math.Pow(2, 26)
+	longitude = -MAX_LONGITUDE + (float64(lonNumber)+0.5)*(2*MAX_LONGITUDE)/math.Pow(2, 26)
+	return
+
+}
 func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 	args := command.Args
 	var out [][]float64
@@ -94,14 +104,7 @@ func GeoPos(command Command, database *db.Database) ([][]float64, error) {
 			}
 			return nil, err
 		}
-		geo_code := uint64(score)
-
-		lonNumber := compactInt64ToInt32(geo_code >> 1)
-		latNumber := compactInt64ToInt32(geo_code)
-
-		latitude := -MAX_LATITUDE + (float64(latNumber)+0.5)*(2*MAX_LATITUDE)/math.Pow(2, 26)
-		longitude := -MAX_LONGITUDE + (float64(lonNumber)+0.5)*(2*MAX_LONGITUDE)/math.Pow(2, 26)
-
+		longitude, latitude := calculateLonLatFromZscore(score)
 		out = append(out, []float64{longitude, latitude})
 	}
 
@@ -112,7 +115,7 @@ func GeoDist(command Command, database *db.Database) (float64, error) {
 	args := command.Args
 
 	if len(args) < 3 {
-		return 0, errors.New("failed to geopos, not enough args")
+		return 0, errors.New("failed to geodist, not enough args")
 	}
 
 	pos, err := GeoPos(
@@ -129,14 +132,85 @@ func GeoDist(command Command, database *db.Database) (float64, error) {
 	if pos[0] == nil || pos[1] == nil {
 		return 0, errors.New("data missing for on of the requeted place")
 	}
-
-	lat1r := pos[0][1] * dagRad
-	lat2r := pos[1][1] * dagRad
-	lon1r := pos[0][0] * dagRad
-	lon2r := pos[1][0] * dagRad
+	return calculatDist(
+			pos[0][0],
+			pos[0][1],
+			pos[1][0],
+			pos[1][1],
+		),
+		nil
+}
+func calculatDist(lon1d, lat1d, lon2d, lat2d float64) float64 {
+	lat1r := lat1d * dagRad
+	lat2r := lat2d * dagRad
+	lon1r := lon1d * dagRad
+	lon2r := lon2d * dagRad
 
 	u := math.Sin((lat2r - lat1r) / 2)
 	v := math.Sin((lon2r - lon1r) / 2)
 	a := u*u + math.Cos(lat1r)*math.Cos(lat2r)*v*v
-	return 2 * EARTH_RADIUS_IN_METERS * math.Asin(math.Sqrt(a)), nil
+	return 2 * EARTH_RADIUS_IN_METERS * math.Asin(math.Sqrt(a))
+}
+
+func GeoSearch(command Command, database *db.Database) ([]string, error) {
+	args := command.Args
+
+	if len(args) < 7 {
+		return nil, errors.New("failed to geosearch, not enough args")
+	}
+	dbKey := args[0]
+	fromCmd := args[1]
+	if fromCmd != "FROMLONLAT" {
+		return nil, errors.New("unknown fromCmd")
+	}
+	tarLon, err := strconv.ParseFloat(args[2], 64)
+	if err != nil {
+		return nil, err
+	}
+	tarLat, err := strconv.ParseFloat(args[3], 64)
+	if err != nil {
+		return nil, err
+	}
+	byCmd := args[4]
+	if byCmd != "BYRADIUS" {
+		return nil, errors.New("expceted BYRADIUS")
+	}
+	radius, err := strconv.ParseFloat(args[5], 64)
+	if err != nil {
+		return nil, err
+	}
+	unit := args[6]
+
+	var targetDist float64
+	switch strings.ToUpper(unit) {
+	case "M":
+		targetDist = radius
+	case "KM":
+		targetDist = radius * 1_000
+	default:
+		return nil, fmt.Errorf("unknown unit %s", unit)
+	}
+
+	out := []string{}
+	if ss, err := confirmZset(database, dbKey); err != nil {
+		return nil, err
+	} else {
+		members, err := ss.Range(0, -1)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, member := range members {
+			score, ok := ss.Score(member)
+			if !ok {
+				continue
+			}
+			curLon, curLat := calculateLonLatFromZscore(score)
+			dist := calculatDist(curLon, curLat, tarLon, tarLat)
+			if dist <= targetDist {
+				out = append(out, member)
+			}
+		}
+	}
+	return out, nil
 }
