@@ -445,6 +445,16 @@ func GenerateResponse(
 			response = resp.NewArray(data)
 
 		}
+
+	case "ACL":
+		switch command.Args[0] {
+		case "WHOAMI":
+			data := WhoAmI(command, database, connState)
+			response = resp.BulkString{Data: []byte(data)}
+		default:
+			err := fmt.Sprintf("unknown ACL: %s", command.Args[0])
+			response = resp.SimpleError{Data: err}
+		}
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {

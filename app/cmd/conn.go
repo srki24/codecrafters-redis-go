@@ -20,6 +20,7 @@ type ConnStatus struct {
 	replicaPort  int
 	subscribed   []string
 	outbound     chan []byte
+	user         string
 }
 
 func NewConnStatus() ConnStatus {
@@ -32,6 +33,7 @@ func NewConnStatus() ConnStatus {
 		replicaPort:  -1,
 		subscribed:   []string{},
 		outbound:     nil,
+		user:         "default",
 	}
 }
 
