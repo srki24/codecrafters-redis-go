@@ -33,6 +33,8 @@ func SetUser(command Command, database *db.Database, cs *ConnStatus) error {
 	}
 	user := args[1]
 	pw := args[2]
-
+	if user != cs.user {
+		return errors.New("cannot set password for another user")
+	}
 	return database.SetUserPass(user, pw)
 }
