@@ -456,12 +456,14 @@ func GenerateResponse(
 			data := WhoAmI(command, database, connState)
 			response = resp.BulkString{Data: []byte(data)}
 		case "GETUSER":
-			if data, err := GetUser(command, database); err != nil {
+			if flags, passwords, err := GetUser(command, database); err != nil {
 				response = resp.SimpleError{Data: err.Error()}
 			} else {
 				response = resp.NewRespArray([]resp.RESPValue{
 					resp.BulkString{Data: []byte("flags")},
-					resp.NewArray(data),
+					resp.NewArray(flags),
+					resp.BulkString{Data: []byte("passwors")},
+					resp.NewArray(passwords),
 				}...)
 			}
 

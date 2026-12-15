@@ -10,18 +10,18 @@ func WhoAmI(command Command, database *db.Database, cs *ConnStatus) string {
 	return cs.user
 }
 
-func GetUser(command Command, database *db.Database) ([]string, error) {
+func GetUser(command Command, database *db.Database) (flags, password []string, err error) {
 	args := command.Args
-	if len(args) <= 1 {
-		return nil, errors.New("faile to get user, not enough args")
+	if len(args) < 2 {
+		return nil, nil, errors.New("faile to get user, not enough args")
 	}
 
 	user := args[1]
 
 	if user, ok := database.GetUser(user); ok {
-		return user.GetFlags(), nil
+		return user.GetFlags(), user.GetPasswords(), nil
 	} else {
-		return nil, errors.New("non existing user")
+		return nil, nil, errors.New("non existing user")
 	}
 
 }

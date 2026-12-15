@@ -8,3 +8,7 @@ type User struct {
 func (u *User) GetFlags() []string {
 	return u.flags
 }
+
+func (u *User) GetPasswords() []string {
+	return u.password
+}
