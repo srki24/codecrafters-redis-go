@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"path"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -64,9 +65,12 @@ func (db *Database) SetUserPass(username, password string) error {
 	if !ok {
 		return fmt.Errorf("user does not exist %s", username)
 	}
-
-	pw := sha256.Sum256([]byte(password))
+	pw := sha256.Sum256([]byte(password[1:]))
 	u.password = append(u.password, pw)
+	u.flags = slices.DeleteFunc(u.flags, func(x string) bool {
+		return x == "nopass"
+	})
+	db.users[username] = u
 	return nil
 }
 

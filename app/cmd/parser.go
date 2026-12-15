@@ -466,7 +466,7 @@ func GenerateResponse(
 					resp.NewArray(passwords),
 				}...)
 			}
-		case "SETUER":
+		case "SETUSER":
 			if err := SetUser(command, database, connState); err != nil {
 				response = resp.SimpleError{Data: err.Error()}
 			} else {
