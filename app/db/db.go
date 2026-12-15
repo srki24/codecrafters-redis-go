@@ -48,6 +48,14 @@ type Database struct {
 	mu      sync.RWMutex
 	replica Replica
 	cfg     *config.Config
+	users   map[string]User
+}
+
+func (db *Database) GetUser(username string) (User, bool) {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	u, ok := db.users[username]
+	return u, ok
 }
 
 func (db *Database) GetNoLock(key string) (Data, bool) {
@@ -110,8 +118,10 @@ func (db *Database) AddReplicaOffset(request []byte) {
 func NewDatabase(config *config.Config) Database {
 	data := make(map[string]Data)
 	replica := newReplica(config)
+	users := make(map[string]User)
+	users["default"] = User{flags: []string{"nopass"}}
 
-	return Database{data: data, replica: replica, cfg: config}
+	return Database{data: data, replica: replica, cfg: config, users: users}
 }
 
 func (db *Database) GetConfig() *config.Config {

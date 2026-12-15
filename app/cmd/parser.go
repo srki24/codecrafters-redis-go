@@ -447,10 +447,24 @@ func GenerateResponse(
 		}
 
 	case "ACL":
+		if len(command.Args) < 1 {
+			response = resp.SimpleError{Data: "acl command got no args"}
+			return
+		}
 		switch command.Args[0] {
 		case "WHOAMI":
 			data := WhoAmI(command, database, connState)
 			response = resp.BulkString{Data: []byte(data)}
+		case "GETUSER":
+			if data, err := GetUser(command, database); err != nil {
+				response = resp.SimpleError{Data: err.Error()}
+			} else {
+				response = resp.NewRespArray([]resp.RESPValue{
+					resp.BulkString{Data: []byte("flags")},
+					resp.NewArray(data),
+				}...)
+			}
+
 		default:
 			err := fmt.Sprintf("unknown ACL: %s", command.Args[0])
 			response = resp.SimpleError{Data: err}
