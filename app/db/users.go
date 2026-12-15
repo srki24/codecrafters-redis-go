@@ -1,8 +1,10 @@
 package db
 
+import "fmt"
+
 type User struct {
 	flags    []string
-	password []string
+	password [][32]byte
 }
 
 func (u *User) GetFlags() []string {
@@ -10,5 +12,9 @@ func (u *User) GetFlags() []string {
 }
 
 func (u *User) GetPasswords() []string {
-	return u.password
+	var out []string
+	for _, p := range u.password {
+		out = append(out, fmt.Sprintf("%x", p))
+	}
+	return out
 }

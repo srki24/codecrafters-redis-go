@@ -1,6 +1,7 @@
 package db
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"math"
@@ -56,6 +57,17 @@ func (db *Database) GetUser(username string) (User, bool) {
 	defer db.mu.Unlock()
 	u, ok := db.users[username]
 	return u, ok
+}
+
+func (db *Database) SetUserPass(username, password string) error {
+	u, ok := db.users[username]
+	if !ok {
+		return fmt.Errorf("user does not exist %s", username)
+	}
+
+	pw := sha256.Sum256([]byte(password))
+	u.password = append(u.password, pw)
+	return nil
 }
 
 func (db *Database) GetNoLock(key string) (Data, bool) {

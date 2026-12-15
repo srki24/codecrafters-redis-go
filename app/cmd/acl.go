@@ -25,3 +25,14 @@ func GetUser(command Command, database *db.Database) (flags, password []string, 
 	}
 
 }
+
+func SetUser(command Command, database *db.Database, cs *ConnStatus) error {
+	args := command.Args
+	if len(args) < 3 {
+		return errors.New("faile to setuser, not enough args")
+	}
+	user := args[1]
+	pw := args[2]
+
+	return database.SetUserPass(user, pw)
+}

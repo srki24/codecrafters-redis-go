@@ -462,9 +462,15 @@ func GenerateResponse(
 				response = resp.NewRespArray([]resp.RESPValue{
 					resp.BulkString{Data: []byte("flags")},
 					resp.NewArray(flags),
-					resp.BulkString{Data: []byte("passwors")},
+					resp.BulkString{Data: []byte("passwords")},
 					resp.NewArray(passwords),
 				}...)
+			}
+		case "SETUER":
+			if err := SetUser(command, database, connState); err != nil {
+				response = resp.SimpleError{Data: err.Error()}
+			} else {
+				response = resp.SimpleString{Data: []byte("OK")}
 			}
 
 		default:
