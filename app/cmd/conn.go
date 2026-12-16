@@ -43,6 +43,10 @@ func (cs *ConnStatus) GetUer() string {
 	return cs.user
 }
 
+func (cs *ConnStatus) IsAuthenticated() bool {
+	return cs.authenticated
+}
+
 func (cs *ConnStatus) AuthenicateUser() {
 	cs.authenticated = true
 }
