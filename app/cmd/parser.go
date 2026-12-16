@@ -114,8 +114,11 @@ func GenerateResponse(
 	database *db.Database,
 	connState *ConnStatus,
 	rh *repl.Hub) (response resp.RESPValue) {
-	if !connState.IsAuthenticated() && strings.ToUpper(command.Name) != "AUTH" {
-		return resp.SimpleError{Data: "NOAUTH Authentication required."}
+
+	if connState != nil {
+		if connState.IsAuthenticated() && strings.ToUpper(command.Name) != "AUTH" {
+			return resp.SimpleError{Data: "NOAUTH Authentication required."}
+		}
 	}
 
 	if connState != nil {
