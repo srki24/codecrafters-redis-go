@@ -47,12 +47,9 @@ func (cs *ConnStatus) IsAuthenticated() bool {
 	return cs.authenticated
 }
 
-func (cs *ConnStatus) AuthenicateUser() {
-	cs.authenticated = true
-}
-
-func (cs *ConnStatus) SetUser(user string) {
+func (cs *ConnStatus) AuthenicateUser(user string) {
 	cs.user = user
+	cs.authenticated = true
 }
 
 func (cs *ConnStatus) Outbound() chan []byte {

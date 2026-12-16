@@ -54,6 +54,6 @@ func AuthUser(command Command, database *db.Database, cs *ConnStatus) error {
 	if err != nil {
 		return err
 	}
-	cs.SetUser(user)
+	cs.AuthenicateUser(user)
 	return nil
 }

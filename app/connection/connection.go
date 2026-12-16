@@ -155,7 +155,7 @@ func OpenClient(appConfig *config.Config, database *db.Database) error {
 
 		user := connStatus.GetUer()
 		if database.IsNoPassUser(user) {
-			connStatus.AuthenicateUser()
+			connStatus.AuthenicateUser(user)
 		}
 
 		if err != nil {
@@ -195,7 +195,7 @@ func OpenReplica(appConfig *config.Config, database *db.Database) error {
 
 	user := connStatus.GetUer()
 	if database.IsNoPassUser(user) {
-		connStatus.AuthenicateUser()
+		connStatus.AuthenicateUser(user)
 	}
 
 	replicaHub := repl.NewHub()
