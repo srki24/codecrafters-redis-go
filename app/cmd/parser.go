@@ -68,10 +68,6 @@ func GenerateSubResponse(
 	connState *ConnStatus,
 	sh *sub.Hub,
 ) (response resp.RESPValue) {
-	if !connState.IsAuthenticated() && strings.ToUpper(command.Name) != "AUTH" {
-		return resp.SimpleError{Data: "NOAUTH Authentication required."}
-	}
-
 	switch strings.ToUpper(command.Name) {
 	case "SUBSCRIBE":
 		if data, ch, err := Subscribe(command, connState, sh); err != nil {
