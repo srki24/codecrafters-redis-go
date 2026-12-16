@@ -193,6 +193,11 @@ func OpenReplica(appConfig *config.Config, database *db.Database) error {
 	connStatus.MarkReplicated() // replica cannot be replicated further down
 	connStatus.MarkAsReplica()
 
+	user := connStatus.GetUer()
+	if database.IsNoPassUser(user) {
+		connStatus.AuthenicateUser()
+	}
+
 	replicaHub := repl.NewHub()
 	subHub := sub.NewHub()
 	go clientLoop(&rw, &connStatus, database, &replicaHub, &subHub)
