@@ -36,5 +36,24 @@ func SetUser(command Command, database *db.Database, cs *ConnStatus) error {
 	if user != cs.user {
 		return errors.New("cannot set password for another user")
 	}
+	if pw[0] == '>' {
+		pw = pw[1:]
+	}
 	return database.SetUserPass(user, pw)
+}
+
+func AuthUser(command Command, database *db.Database, cs *ConnStatus) error {
+	args := command.Args
+	if len(args) < 2 {
+		return errors.New("faile to auth user, not enough args")
+	}
+	user := args[0]
+	password := args[1]
+
+	err := database.AuthUser(user, password)
+	if err != nil {
+		return err
+	}
+	cs.SetUser(user)
+	return nil
 }

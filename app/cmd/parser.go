@@ -472,11 +472,18 @@ func GenerateResponse(
 			} else {
 				response = resp.SimpleString{Data: []byte("OK")}
 			}
-
 		default:
-			err := fmt.Sprintf("unknown ACL: %s", command.Args[0])
-			response = resp.SimpleError{Data: err}
+			response = resp.SimpleError{Data: "unknown acl command"}
 		}
+	case "AUTH":
+		if err := AuthUser(command, database, connState); err != nil {
+			response = resp.SimpleError{Data: err.Error()}
+		} else {
+			response = resp.SimpleString{Data: []byte("OK")}
+		}
+	default:
+		err := fmt.Sprintf("unknown ACL: %s", command.Args[0])
+		response = resp.SimpleError{Data: err}
 	}
 
 	if errResp, ok := response.(resp.SimpleError); ok {

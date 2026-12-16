@@ -152,6 +152,12 @@ func OpenClient(appConfig *config.Config, database *db.Database) error {
 	for {
 		conn, err := l.Accept()
 		connStatus := cmd.NewConnStatus()
+
+		user := connStatus.GetUer()
+		if database.IsNoPassUser(user) {
+			connStatus.AuthenicateUser()
+		}
+
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return nil

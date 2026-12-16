@@ -12,29 +12,43 @@ import (
 var endTransactionCommands = []string{"EXEC", "DISCARD", "WATCH"}
 
 type ConnStatus struct {
-	queue        []Command
-	transaction  bool
-	watching     map[string]time.Time
-	isReplica    bool
-	isReplicated bool
-	replicaPort  int
-	subscribed   []string
-	outbound     chan []byte
-	user         string
+	queue         []Command
+	transaction   bool
+	watching      map[string]time.Time
+	isReplica     bool
+	isReplicated  bool
+	replicaPort   int
+	subscribed    []string
+	outbound      chan []byte
+	user          string
+	authenticated bool
 }
 
 func NewConnStatus() ConnStatus {
 	watching := make(map[string]time.Time)
 	return ConnStatus{
-		transaction:  false,
-		watching:     watching,
-		isReplica:    false,
-		isReplicated: false,
-		replicaPort:  -1,
-		subscribed:   []string{},
-		outbound:     nil,
-		user:         "default",
+		transaction:   false,
+		watching:      watching,
+		isReplica:     false,
+		isReplicated:  false,
+		replicaPort:   -1,
+		subscribed:    []string{},
+		outbound:      nil,
+		user:          "default",
+		authenticated: false,
 	}
+}
+
+func (cs *ConnStatus) GetUer() string {
+	return cs.user
+}
+
+func (cs *ConnStatus) AuthenicateUser() {
+	cs.authenticated = true
+}
+
+func (cs *ConnStatus) SetUser(user string) {
+	cs.user = user
 }
 
 func (cs *ConnStatus) Outbound() chan []byte {

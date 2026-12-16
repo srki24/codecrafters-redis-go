@@ -60,12 +60,36 @@ func (db *Database) GetUser(username string) (User, bool) {
 	return u, ok
 }
 
+func (db *Database) IsNoPassUser(username string) bool {
+	db.mu.Lock()
+	defer db.mu.Unlock()
+	if u, ok := db.users[username]; ok {
+		if slices.Contains(u.GetFlags(), "nopass") {
+			return true
+		}
+	}
+	return false
+}
+
+func (db *Database) AuthUser(username, password string) error {
+	u, ok := db.users[username]
+	if !ok {
+		return errors.New("WRONGPASS invalid username-password pair or user is disabled.")
+	}
+	pw := sha256.Sum256([]byte(password))
+
+	if !slices.Contains(u.password, pw) {
+		return errors.New("WRONGPASS invalid username-password pair or user is disabled.")
+	}
+	return nil
+}
+
 func (db *Database) SetUserPass(username, password string) error {
 	u, ok := db.users[username]
 	if !ok {
 		return fmt.Errorf("user does not exist %s", username)
 	}
-	pw := sha256.Sum256([]byte(password[1:]))
+	pw := sha256.Sum256([]byte(password))
 	u.password = append(u.password, pw)
 	u.flags = slices.DeleteFunc(u.flags, func(x string) bool {
 		return x == "nopass"
